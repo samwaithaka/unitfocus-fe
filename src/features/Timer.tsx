@@ -23,6 +23,9 @@ export function Timer({ block }: { block: Block }) {
   const [dialog, setDialog] = useState<'impulse' | 'stop' | null>(null);
   const tasks = useQuery({ queryKey: ['tasks'], queryFn: api.tasks });
   const title = tasks.data?.find(t => t.id === block.taskId)?.title ?? 'Current task';
+  const titleTr = title.length > 15
+  ? title.slice(0, 15) + '...'
+  : title;
   const swap = useMutation({
     mutationFn: () => api.startBlock(block.taskId, focus ? 'BREAK' : 'FOCUS'),
     onSuccess: b => qc.setQueryData(['active'], b),
@@ -39,7 +42,7 @@ export function Timer({ block }: { block: Block }) {
   const busy = swap.isPending || finish.isPending;
   return (
     <main className="center">
-      <h1>{title}</h1>
+      <h1>{titleTr}</h1>
       <p>{focus ? 'Focus' : 'Break'}</p>
       <div className="clock" role="timer">{clock(left)}</div>
       <p role="status">{done ? message : ''}</p>

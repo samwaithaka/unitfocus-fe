@@ -6,5 +6,11 @@ export const auth = getAuth(initializeApp({
   apiKey: e.VITE_FIREBASE_API_KEY, authDomain: e.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: e.VITE_FIREBASE_PROJECT_ID, appId: e.VITE_FIREBASE_APP_ID,
 }));
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({
+  prompt: 'consent'
+});
+
+export const signIn = () => signInWithPopup(auth, googleProvider);
 export const logOut = () => signOut(auth);

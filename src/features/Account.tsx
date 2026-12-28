@@ -1,8 +1,37 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, timeZone } from '../api/client';
+import { api } from '../api/client';
 import { logOut } from '../auth/firebase';
 import { Dialog, ErrorText } from '../components/ui';
+import { DEFAULTS, LENGTH, saveLengths } from '../lib/timer';
+
+function TimerSettings() {
+  const [minutes, setMinutes] = useState({ FOCUS: String(LENGTH.FOCUS / 60), BREAK: String(LENGTH.BREAK / 60) });
+  const [message, setMessage] = useState('');
+  const apply = (next: typeof DEFAULTS, text: string) => {
+    saveLengths(next);
+    setMinutes({ FOCUS: String(next.FOCUS / 60), BREAK: String(next.BREAK / 60) });
+    setMessage(text);
+  };
+  const field = (key: 'FOCUS' | 'BREAK', label: string, max: number) => (
+    <label>{label}<input type="number" required min={1} max={max} step={1} value={minutes[key]}
+      onChange={e => { setMinutes({ ...minutes, [key]: e.target.value }); setMessage(''); }} /></label>
+  );
+  return (
+    <form className="card" onSubmit={e => {
+      e.preventDefault();
+      apply({ FOCUS: Number(minutes.FOCUS) * 60, BREAK: Number(minutes.BREAK) * 60 }, 'Saved. Applies from your next block.');
+    }}>
+      <h2>Timers</h2>
+      {field('FOCUS', 'Focus (minutes)', 180)}
+      {field('BREAK', 'Break (minutes)', 60)}
+      <small>Saved on this device only.</small>
+      {message && <p role="status">{message}</p>}
+      <button className="primary">Save timers</button>
+      <button type="button" onClick={() => apply(DEFAULTS, 'Defaults restored.')}>Use defaults (50 and 10)</button>
+    </form>
+  );
+}
 
 export function AccountPage() {
   const qc = useQueryClient();
@@ -24,12 +53,12 @@ export function AccountPage() {
       }}>
         <label>Full name<input name="fullName" required maxLength={100} defaultValue={u.fullName} /></label>
         <label>Phone<input name="phone" type="tel" required maxLength={16} defaultValue={u.phone} /></label>
-        <label>Time zone<input name="timeZone" required maxLength={32} defaultValue={u.timeZone} /></label>
-        <small>This device is set to {timeZone()}.</small>
+        <label>Time zone<input name="timeZone" readOnly value={u.timeZone} style={{ color: 'var(--muted)', background: 'var(--tint)' }} /></label>
         <ErrorText error={save.error} />
         {save.isSuccess && <p role="status">Saved.</p>}
         <button className="primary" disabled={save.isPending}>Save changes</button>
       </form>
+      <TimerSettings />
       <p className="row">
         <button onClick={() => void logOut()}>Sign out</button>
         <button onClick={() => setConfirming(true)}>Delete account</button>

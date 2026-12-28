@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MdAdd, MdPlayArrow } from 'react-icons/md';
+import { MdAdd, MdEdit, MdPlayArrow } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import { ManageTask } from './ManageTask';
 import { title } from '../lib/format';
@@ -25,7 +25,7 @@ export function Tasks() {
   const pending = tasks.data?.filter(t => !t.archived && (all || ['PENDING', 'ACTIVE', 'PAUSED'].includes(t.status)));
   return (
     <main>
-      <h1>Your tasks</h1>
+      <h1>My Tasks</h1>
       {tasks.isPending && <p>Loading tasks…</p>}
       <ErrorText error={tasks.error ?? start.error} />
       {tasks.error && <button onClick={() => tasks.refetch()}>Try again</button>}
@@ -35,11 +35,11 @@ export function Tasks() {
         {pending?.map(t => (
           <li key={t.id} style={{ borderColor: t.color ?? undefined }}>
             <span>{t.title}<br /><small>{title(t.status)}</small></span>
-            <span className="row tight"><button aria-label={`Manage ${t.title}`} onClick={() => setManaging(t)}>Manage</button>
-            <button disabled={start.isPending} aria-label={`Proceed with ${t.title}`} onClick={() => {
+            <span className="row tight"><button className="icon" title="Manage task" aria-label={`Manage ${t.title}`} onClick={() => setManaging(t)}><MdEdit aria-hidden /></button>
+            <button className="icon primary" title="Start focus" disabled={start.isPending} aria-label={`Proceed with ${t.title}`} onClick={() => {
               if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
               start.mutate(t.id);
-            }}><MdPlayArrow aria-hidden /> Proceed</button></span>
+            }}><MdPlayArrow aria-hidden /></button></span>
           </li>
         ))}
       </ul>

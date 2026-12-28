@@ -6,6 +6,7 @@ import { AuthGate } from './auth/AuthGate';
 import { Header, Running } from './components/Shell';
 import { Today } from './features/Today';
 import { AccountPage } from './features/Account';
+import { StreakCard } from './features/StreakCard';
 import { Dashboard } from './features/Dashboard';
 import { logOut } from './auth/firebase';
 import { CompleteProfile } from './features/Profile';
@@ -58,7 +59,7 @@ function Signed() {
       <Header running={!!block} />
       {block && <Running key={block.id} block={block} />}
       <Routes>
-        <Route path="/" element={<main className="center"><h1>What are we working on?</h1><Link className="button primary" to="/tasks">Let's go!</Link></main>} />
+        <Route path="/" element={<main className="center home"><h1>What are we working on?</h1><Link className="button primary" to="/tasks">Let's go!</Link><StreakCard /></main>} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<AccountPage />} />

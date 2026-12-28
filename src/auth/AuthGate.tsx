@@ -14,25 +14,13 @@ function GoogleButton({ onDone }: { onDone?: (u: User) => void }) {
       <button
   disabled={busy}
   onClick={async () => {
-    console.log('Google button clicked');
-
     setBusy(true);
     setError(null);
-
     try {
-      console.log('Starting Firebase sign-in...');
-
       const result = await signIn();
-
-      console.log('Firebase sign-in result:', result);
-
       onDone?.(result.user);
-
     } catch (err) {
-      console.error('Google sign-in failed:', err);
-
       const code = (err as { code?: string }).code ?? String(err);
-
       setError(
         new Error(`Sign-in didn’t finish (${code}). Please try again.`)
       );
