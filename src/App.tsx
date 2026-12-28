@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, ApiError } from './api/client';
 import { AuthGate } from './auth/AuthGate';
+import { Header, Running } from './components/Shell';
+import { Today } from './features/Today';
+import { AccountPage } from './features/Account';
+import { Dashboard } from './features/Dashboard';
 import { logOut } from './auth/firebase';
 import { CompleteProfile } from './features/Profile';
 import { ErrorText } from './components/ui';
@@ -31,6 +35,10 @@ function Account() {
 
 function Signed() {
   const active = useQuery({ queryKey: ['active'], queryFn: api.activeBlock });
+  const nav = useNavigate();
+  const loaded = active.data !== undefined;
+  // Resume the running block's screen on first load.
+  useEffect(() => { if (loaded && active.data) nav('/timer', { replace: true }); }, [loaded]);
   // Decided once, from the first load only.
   const [stale, setStale] = useState<boolean>();
   if (active.data !== undefined && stale === undefined) setStale(!!active.data && isStale(active.data));
@@ -44,21 +52,20 @@ function Signed() {
     </main>
   );
   const block = active.data;
-  if (block) {
-    if (stale) return <StalePrompt block={block} onDone={() => setStale(false)} />;
-    const path = block.blockType === 'FOCUS' ? '/focus' : '/break';
-    return (
-      <Routes>
-        <Route path={path} element={<Timer key={block.id} block={block} />} />
-        <Route path="*" element={<Navigate to={path} replace />} />
-      </Routes>
-    );
-  }
+  if (block && stale) return <StalePrompt block={block} onDone={() => setStale(false)} />;
   return (
-    <Routes>
-      <Route path="/" element={<main className="center"><h1>What are we working on?</h1><Link className="button primary" to="/tasks">Let's go!</Link><p><button onClick={() => void logOut()}>Sign out</button></p></main>} />
-      <Route path="/tasks" element={<Tasks />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Header running={!!block} />
+      {block && <Running key={block.id} block={block} />}
+      <Routes>
+        <Route path="/" element={<main className="center"><h1>What are we working on?</h1><Link className="button primary" to="/tasks">Let's go!</Link></main>} />
+        <Route path="/tasks" element={<Tasks />} />
+        <Route path="/today" element={<Today />} />
+        <Route path="/profile" element={<AccountPage />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/timer" element={block ? <Timer key={block.id} block={block} /> : <Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

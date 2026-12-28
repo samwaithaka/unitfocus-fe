@@ -3,6 +3,8 @@ import { LENGTH } from '../lib/timer';
 import type { components } from './schema';
 
 type S = components['schemas'];
+type Full<T> = T extends (infer U)[] ? Full<U>[] : T extends object ? { [K in keyof T]-?: Full<T[K]> } : T;
+type Get<K extends keyof S> = Full<S[K]>;
 export type Task = Required<S['Task']>;
 export type Block = Required<S['Block']>;
 export type User = Required<S['User']>;
@@ -45,6 +47,25 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
+  blocks: (from: string, to: string) => request<Block[]>('GET', `/api/v1/blocks?${new URLSearchParams({ from, to })}`),
+  updateMe: (b: S['UserDto']) => request<User>('PUT', '/api/v1/users/me', b),
+  deleteMe: () => request<unknown>('DELETE', '/api/v1/users/me'),
+  updateTask: (id: number, b: S['TaskDto']) => request<Task>('PUT', `/api/v1/tasks/${id}`, b),
+  archiveTask: (id: number) => request<unknown>('DELETE', `/api/v1/tasks/${id}`),
+  remarks: (id: number) => request<Get<'TaskRemark'>[]>('GET', `/api/v1/tasks/${id}/remarks`),
+  addRemark: (id: number, note: string) => request<unknown>('POST', `/api/v1/tasks/${id}/remarks`, { note }),
+  unresolved: () => request<Get<'Impulse'>[]>('GET', '/api/v1/impulses/unresolved'),
+  resolve: (id: number) => request<unknown>('PUT', `/api/v1/impulses/${id}/resolve`),
+  streak: () => request<Get<'StreakSummary'>>('GET', '/api/v1/stats/streak'),
+  history: (from: string, to: string) => request<Get<'Streak'>[]>('GET', `/api/v1/stats/streak/history?from=${from}&to=${to}`),
+  weekly: () => request<Get<'Weekly'>>('GET', '/api/v1/stats/weekly'),
+  records: () => request<Get<'Records'>>('GET', '/api/v1/stats/records'),
+  sessions: () => request<Get<'Sessions'>>('GET', '/api/v1/stats/sessions?days=28'),
+  exemptions: () => request<Get<'StreakExemption'>[]>('GET', '/api/v1/streak-exemptions'),
+  addExemption: (b: S['ExemptionRequest']) => request<unknown>('POST', '/api/v1/streak-exemptions', b),
+  removeExemption: (date: string) => request<unknown>('DELETE', `/api/v1/streak-exemptions/${date}`),
+  workingDays: (workingDays: string[]) =>
+    request<unknown>('PUT', '/api/v1/users/me/working-days', { workingDays } as S['WorkingDays']),
   me: () => request<User>('GET', '/api/v1/users/me'),
   register: (b: Omit<S['UserDto'], 'timeZone'>) =>
     request<User>('POST', '/api/v1/users', { ...b, timeZone: timeZone() } satisfies S['UserDto']),

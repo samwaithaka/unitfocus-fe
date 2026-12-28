@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { MdEditNote, MdFreeBreakfast, MdPlayArrow, MdStop } from 'react-icons/md';
@@ -30,14 +30,12 @@ export function Timer({ block }: { block: Block }) {
   const finish = useFinish(block);
   const impulse = useMutation({
     mutationFn: (note: string) => api.addImpulse(block.id, note),
-    onSuccess: () => setDialog(null),
+    onSuccess: () => { setDialog(null); void qc.invalidateQueries({ queryKey: ['impulses'] }); },
   });
   const done = left === 0;
   const message = focus ? 'Focus time is up. Take a break when you’re ready.' : 'Break is over. Go back when you’re ready.';
-  useEffect(() => {
-    if (!done) return;
-    try { if (Notification.permission === 'granted') new Notification('UnitFocus', { body: message }); } catch { /* unsupported */ }
-  }, [done, message]);
+  const parked = useQuery({ queryKey: ['impulses'], queryFn: api.unresolved, enabled: !focus });
+  const resolve = useMutation({ mutationFn: api.resolve, onSuccess: () => qc.invalidateQueries({ queryKey: ['impulses'] }) });
   const busy = swap.isPending || finish.isPending;
   return (
     <main className="center">
@@ -51,6 +49,16 @@ export function Timer({ block }: { block: Block }) {
         <button disabled={busy} onClick={() => swap.mutate()}>{focus ? <><MdFreeBreakfast aria-hidden /> Break</> : <><MdPlayArrow aria-hidden /> Back to focus</>}</button>
         <button disabled={busy} onClick={() => setDialog('stop')}><MdStop aria-hidden /> Stop</button>
       </div>
+      {!focus && (
+        <section className="card">
+          <h2>Parked impulses</h2>
+          {parked.isPending && <p>Loading…</p>}
+          <ErrorText error={parked.error ?? resolve.error} />
+          {parked.data?.length === 0 && <p>Nothing parked. Enjoy your break.</p>}
+          <ul>{parked.data?.map(i => <li key={i.id}><span>{i.note}</span>
+            <button disabled={resolve.isPending} onClick={() => resolve.mutate(i.id)}>Resolve</button></li>)}</ul>
+        </section>
+      )}
       {dialog === 'impulse' && (
         <Dialog title="Note the impulse" onClose={() => setDialog(null)}>
           <form onSubmit={e => {
